@@ -1,0 +1,54 @@
+---
+title: "Patterns of Social Connectedness Across Urban and Rural U.S. Counties"
+author: "Ash"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    code_folding: hide
+    df_print: paged
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = TRUE,
+  warning = FALSE,
+  message = FALSE
+)
+```
+
+## 1. Executive Summary & Research Questions
+Overview: Analysis of structural social ties across 3,204 U.S. counties using Meta's Social Connectedness Index (SCI) paired with 2023 USDA Rural-Urban Continuum Codes (RUCC).
+
+Core Questions:
+1. How does social connectedness between U.S. counties vary across levels of urbanization?
+2. Do counties tend to have stronger connections with other counties in similar RUCC categories, or are strong connections frequently found across different categories?
+3. Which counties occupy important bridging positions in the network? Which counties connect otherwise distinct parts of the network, potentially linking different urban and rural areas?”
+
+## 2. Data & Methodology
+
+Datasets: 
+  1. Meta SCI: 3,204 county nodes and 5,131,206 unique undirected county-pair edges (after removing 3,204 self-loops).
+  2. USDA 2023 RUCC: 3,204 matched U.S. counties (excluding 31 remote/territorial records not present in the SCI matrix).
+  
+Analytical Pipeline:
+  1. Network Construction: Full weighted undirected graph (igraph / tidygraph) plus a top-10 union backbone (19,279 edges; 0.38% of edges retaining 57.91% of total SCI weight) for clean structural visualization.
+  2. Community Detection: Louvain modularity optimization on weighted county ties.
+  3. Bridge Identification: Shortest-path betweenness centrality using inverse SCI weights (1/scaled_sci).
+  
+## 3. Data Preparation & Network Architecture
+(Saturday Deliverable: Load pre-processed .rds network objects and summary metrics from data/processed/.)
+
+## 4. Urban–Rural Connectedness & Homophily Analysis
+(Sunday Deliverable: Group-level SCI distributions, metro-to-rural tie strength, and assortativity/homophily metrics.)
+
+## 5. Community Detection & Spatial Network Mapping
+(Monday–Tuesday Deliverables: Louvain community map, top-10 union backbone network visualization, and regional clustering patterns.)
+
+## 6. Bridge Counties & Structural Centrality
+(Wednesday Deliverable: High-betweenness bridge counties, interactive visual exploration, and case studies.)
+
+## 7. Key Findings, Limitations & Future Work
+(Thursday Deliverable: Synthesis of insights, SCI measurement caveats, and takeaways.)
