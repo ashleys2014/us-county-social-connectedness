@@ -9,11 +9,11 @@
 <meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
 
 
-<meta name="author" content="Ash" />
+<meta name="author" content="Ash Stone" />
 
 <meta name="date" content="2026-12-04" />
 
-<title>index</title>
+<title>Patterns of Social Connectedness Across Urban and Rural U.S. Counties</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -2856,8 +2856,9 @@ border-radius: 0px;
 
 
 
-<h1 class="title toc-ignore">index</h1>
-<h4 class="author">Ash</h4>
+<h1 class="title toc-ignore">Patterns of Social Connectedness Across
+Urban and Rural U.S. Counties</h1>
+<h4 class="author">Ash Stone</h4>
 <h4 class="date">2026-12-04</h4>
 
 </div>
@@ -2865,30 +2866,32 @@ border-radius: 0px;
 
 <div id="executive-summary-research-questions" class="section level2">
 <h2>1. Executive Summary &amp; Research Questions</h2>
-<p>Overview: Analysis of structural social ties across 3,204 U.S.
-counties using Meta’s Social Connectedness Index (SCI) paired with 2023
-USDA Rural-Urban Continuum Codes (RUCC).</p>
+<p>Overview: Analysis of structural social ties across 3,204 U.S. county
+and county equivilents using Meta’s Social Connectedness Index (SCI)
+paired with 2023 USDA Rural-Urban Continuum Codes (RUCC).</p>
 <p>Core Questions: 1. How does social connectedness between U.S.
 counties vary across levels of urbanization? 2. Do counties tend to have
 stronger connections with other counties in similar RUCC categories, or
 are strong connections frequently found across different categories? 3.
 Which counties occupy important bridging positions in the network? Which
 counties connect otherwise distinct parts of the network, potentially
-linking different urban and rural areas?”</p>
+linking different urban and rural areas?</p>
 </div>
 <div id="data-methodology" class="section level2">
 <h2>2. Data &amp; Methodology</h2>
 <p>Datasets: 1. Meta SCI: 3,204 county nodes and 5,131,206 unique
 undirected county-pair edges (after removing 3,204 self-loops). 2. USDA
-2023 RUCC: 3,204 matched U.S. counties (excluding 31 remote/territorial
-records not present in the SCI matrix).</p>
+2023 RUCC: 3,204 matched county and county equivilents. The original
+RUCC dataset contained 3,235 records; 31 were not represented in the SCI
+network. These included 25 records across 11 states, three American
+Samoa records, and three Northern Mariana Islands records.</p>
 <p>Analytical Pipeline: 1. Network Construction: Full weighted
 undirected graph (igraph / tidygraph) plus a top-10 union backbone
-(19,279 edges; 0.38% of edges retaining 57.91% of total SCI weight) for
-clean structural visualization. 2. Community Detection: Louvain
-modularity optimization on weighted county ties. 3. Bridge
-Identification: Shortest-path betweenness centrality using inverse SCI
-weights (1/scaled_sci).</p>
+(19,279 edges; 0.38% of edges retaining 57.91% of total SCI edge weight)
+for structural visualization. 2. Community Detection: Louvain modularity
+optimization using weighted county ties. 3. Bridge Identification:
+Shortest-path betweenness centrality using inverse SCI weights
+(1/scaled_sci).</p>
 </div>
 <div id="data-preparation-network-architecture" class="section level2">
 <h2>3. Data Preparation &amp; Network Architecture</h2>
