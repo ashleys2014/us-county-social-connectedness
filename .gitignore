@@ -1,0 +1,6 @@
+.Rproj.user
+.Rhistory
+.RData
+.RDataTmp
+.Ruserdata
+data/us_counties.csv
