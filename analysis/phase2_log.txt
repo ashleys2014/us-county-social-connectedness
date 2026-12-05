@@ -1,0 +1,38 @@
+Backbone nodes & edges: 3204 19279 
+Loaded nodes_df.rds with rows: 3204 
+
+--- Strength (Top-10 Backbone) ---
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+   263910  12939069  27748796  43769477  56345282 442915637 
+
+--- Top 10 Backbone Nodes by Strength ---
+# A tibble: 10 × 4
+   FIPS  State County_Name     RUCC_2023
+   <chr> <chr> <chr>               <int>
+ 1 13061 GA    Clay County             9
+ 2 20179 KS    Sheridan County         9
+ 3 30011 MT    Carter County           9
+ 4 30033 MT    Garfield County         9
+ 5 31077 NE    Greeley County          8
+ 6 31085 NE    Hayes County            9
+ 7 38011 ND    Bowman County           9
+ 8 38087 ND    Slope County            9
+ 9 46063 SD    Harding County          9
+10 46069 SD    Hyde County             9
+
+--- Betweenness Timing (Top-10 Backbone) ---
+   user  system elapsed 
+   2.28    0.01    2.49 
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+      0.0     768.9    6503.2   55348.1   35477.0 1271944.5 
+Backbone betweenness elapsed (sec): 2.49 
+
+--- Full Graph Pipeline Checks ---
+Has inv_weight on g_full?: TRUE 
+   user  system elapsed 
+  19.17    0.53   22.03 
+Louvain (seed 2026) - modularity: 0.7188749 | communities: 14 
+Louvain (seed 7) - modularity: 0.7170873 | communities: 15 
+
+--- Full-Graph Betweenness Note ---
+NOTE (from prior manual run): full-graph exact betweenness was interrupted after an extended run.

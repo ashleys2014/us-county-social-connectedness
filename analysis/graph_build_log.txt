@@ -9,7 +9,7 @@ Largest component size: 3204
 Density: 0.003757 
 
 --- Full Graph Checks ---
-Build time (sec): 4.77 
+Build time (sec): 4.92 
 Object size (MB): 117.86 
 Nodes: 3204 
 Edges: 5131206 
