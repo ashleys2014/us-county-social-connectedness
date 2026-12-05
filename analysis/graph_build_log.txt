@@ -1,0 +1,21 @@
+[1] 3204
+
+--- Top-10 Union Graph Checks ---
+Nodes: 3204 
+Edges: 19279 
+Connected?: TRUE 
+Number of components: 1 
+Largest component size: 3204 
+Density: 0.003757 
+
+--- Full Graph Checks ---
+Build time (sec): 4.77 
+Object size (MB): 117.86 
+Nodes: 3204 
+Edges: 5131206 
+Connected?: TRUE 
+Number of components: 1 
+Density: 1 
+[1] 0
+[1] "01001" "01003" "01005" "01007" "01009" "01011"
+[1] TRUE
