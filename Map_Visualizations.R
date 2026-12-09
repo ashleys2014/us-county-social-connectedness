@@ -391,7 +391,7 @@ p_strength <- ggplot2::ggplot(map_strength_plot) +
   )
 
 print(p_strength)
-ggplot2::ggsave("outputs/figures/03_strength_counties_map.png", p_strength, width = 12, height = 8, dpi = 300)
+ggplot2::ggsave("outputs/figures/Strength_Counties_map.png", p_strength, width = 12, height = 8, dpi = 300)
 
 # ------------------------------------------------------------------------------
 # 6. Coverage checks
