@@ -31,6 +31,7 @@ This repository examines county-level social connectedness across **3,204 U.S. c
 │   └── Project proposal (1).pdf    # Initial project proposal
 └── outputs/
     └── figures/                    # Exported PNG network and map visualizations
+```
     
 ## Data Sources
     
