@@ -5,10 +5,7 @@ library(tidyr)
 dir.create("data/processed", showWarnings = FALSE, recursive = TRUE)
 nodes_df <- readRDS("data/processed/nodes_df.rds")
 
-# Ensure g_full is available before running Louvain
-if (!exists("g_full")) {
-  stop("g_full not found in environment. Load or build g_full before running Phase 3.")
-}
+g_full <- readRDS("data/processed/graph_full.rds")
 
 # Primary Louvain community detection (seed 2026, raw SCI weights)
 if (!exists("comm_2026")) {

@@ -23,6 +23,8 @@ g_top10 <- graph_from_data_frame(
 )
 
 tg_top10 <- as_tbl_graph(g_top10)
+saveRDS(g_top10, "data/processed/graph_top10.rds")
+saveRDS(nodes_df, "data/processed/nodes_df.rds")
 
 # 2. Inspect Top-10 Union structure
 cat("\n--- Top-10 Union Graph Checks ---\n")
@@ -40,6 +42,7 @@ g_full <- graph_from_data_frame(
   directed = FALSE,
   vertices = nodes_df
 )
+saveRDS(g_full, "data/processed/graph_full.rds")
 build_time <- round(as.numeric(difftime(Sys.time(), t0, units = "secs")), 2)
 
 cat("\n--- Full Graph Checks ---\n")

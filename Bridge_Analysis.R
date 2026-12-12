@@ -2,19 +2,14 @@ library(igraph)
 library(dplyr)
 library(tibble)
 
-# Ensure required graph and community objects are loaded
-if (!exists("g_top10")) {
-  g_top10 <- readRDS("data/processed/graph_top10.rds")
-}
-if (!exists("counties_comm")) {
-  counties_comm <- readRDS("data/processed/counties_comm.rds")
-}
-if (!exists("strength_top10")) {
-  strength_top10 <- strength(g_top10, weights = E(g_top10)$weight)
-}
-if (!("inv_weight" %in% edge_attr_names(g_top10))) {
-  E(g_top10)$inv_weight <- 1 / E(g_top10)$weight
-}
+# Load required saved objects
+g_full <- readRDS("data/processed/graph_full.rds")
+g_top10 <- readRDS("data/processed/graph_top10.rds")
+counties_comm <- readRDS("data/processed/counties_comm.rds")
+
+# Calculate backbone strength and inverse weights
+strength_top10 <- strength(g_top10, weights = E(g_top10)$weight)
+E(g_top10)$inv_weight <- 1 / E(g_top10)$weight
 
 # ------------------------------------------------------------------------------
 # 1. Alignment Check & Centrality Calculations

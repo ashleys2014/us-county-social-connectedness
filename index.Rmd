@@ -7,7 +7,6 @@ output:
     theme: flatly
     toc: true
     toc_float: true
-    code_folding: hide
     df_print: paged
 ---
 
@@ -17,39 +16,225 @@ knitr::opts_chunk$set(
   warning = FALSE,
   message = FALSE
 )
+
+library(igraph)
+library(tidygraph)
+library(dplyr)
+library(tidyr)
+library(tibble)
+library(ggplot2)
+library(data.table)
+
+nodes_df <- readRDS("data/processed/nodes_df.rds")
+counties_comm <- readRDS("data/processed/counties_comm.rds")
+bridge_metrics <- readRDS("data/processed/bridge_metrics.rds")
+g_full <- readRDS("data/processed/graph_full.rds")
+g_top10 <- readRDS("data/processed/graph_top10.rds")
+```
+# 1. Executive Summary & Research Questions
+
+This report examines structural social connectedness across 3,204 U.S. counties and county equivalents using Meta's Social Connectedness Index (SCI) paired with the 2023 USDA Rural–Urban Continuum Codes (RUCC). To balance the analytical value of the complete network with the computational demands of analyzing a large graph, the project uses two network representations: a full weighted network (`g_full`), containing 3,204 nodes and 5,131,206 edges (density = 1.0), and a filtered Top-10 Union backbone (`g_top10`), containing the same 3,204 nodes and 19,279 edges (density ≈ 0.003757). Despite retaining only approximately 0.38% of the original edges, the backbone preserves approximately 57.91% of the total SCI edge weight.
+
+The analysis examines how social connectedness varies across urban and rural counties, how counties form broader network communities, and how highly connected counties differ from those occupying structural bridging positions. The results identify geographically coherent communities with varying urban–rural compositions, as well as distinct groups of high-strength and high-betweenness counties. These findings describe structural patterns and associations within the SCI dataset rather than causal mechanisms or social, cultural, or political influence.
+
+**Core Research Questions:**
+
+1. How does social connectedness vary across levels of urbanization? What urban–rural patterns emerge among highly connected counties and within the network's detected communities?
+2. Which counties occupy important bridging positions in the network, and which connect distinct parts of the network across urban–rural or regional boundaries?
+
+# 2. Data & Methodology
+
+**Datasets:**
+
+**Meta Social Connectedness Index (SCI):** The primary dataset is Meta's county-level Social Connectedness Index, obtained through the [Humanitarian Data Exchange (HDX)](https://data.humdata.org/dataset/social-connectedness-index). The SCI measures the relative probability of Facebook friendship between users in two geographic locations, using a scaled measure rather than direct friendship counts. The underlying data represent Facebook users active during the 30 days preceding January 25, 2026 (December 26, 2025–January 25, 2026). This observation period is documented for the overall SCI release, of which the county-level dataset is one geographic extract. See [Meta's SCI methodology](https://ai.meta.com/ai-for-good/datasets/social-connectedness-index/) for additional information.
+
+The downloaded us_counties.csv file contains 10,265,616 records and five columns: user_country, friend_country, user_region, friend_region, and scaled_sci. The network contains 3,204 county and county-equivalent nodes connected by 5,131,206 unique undirected county-pair edges after removing self-loops and consolidating reciprocal records.
+
+**2023 USDA Rural–Urban Continuum Codes (RUCC):** The second dataset is the [USDA Economic Research Service 2023 Rural–Urban Continuum Codes](https://www.ers.usda.gov/data-products/rural-urban-continuum-codes). It classifies counties according to metropolitan status, metropolitan population size, nonmetropolitan urban population, and adjacency to metropolitan areas. The classification contains nine categories: three metropolitan and six nonmetropolitan categories.
+
+The downloaded file contains 3,235 county and county-equivalent records. FIPS codes were used to match these records to the SCI network, attaching each county's RUCC classification as a node attribute. All 3,204 counties represented in the SCI dataset had a corresponding RUCC record. The remaining 31 RUCC records were not represented in the SCI dataset and were excluded from the analysis.
+
+**Analytical Pipeline:**
+
+1. **Network Construction:** Construct a complete weighted undirected graph (`g_full`) and a Top-10 Union backbone (`g_top10`) using `igraph` and `tidygraph`. Because `g_full` is complete, unweighted structural measures such as degree, density, and component count are fixed and provide limited information about differences in county connectedness.
+2. **Community Detection:** Apply weighted Louvain modularity optimization to `g_full` using SCI edge weights (seed = 2026). Evaluate partition stability by comparing the resulting communities with an alternate run (seed = 7) using Normalized Mutual Information (NMI).
+3. **Bridge Identification:** Calculate shortest-path weighted betweenness on `g_top10` using inverse SCI weights (1 / weight), so stronger SCI connections represent shorter path distances. Exact weighted betweenness on `g_full` was computationally prohibitive and interrupted in prior runs. Consequently, bridge results reflect the Top-10 Union backbone, which excludes approximately 42.09% of the total SCI edge weight during filtering.
+4. **Urban–Rural Patterns:** Examine the urban–rural distribution of social connectedness by comparing RUCC classifications among high-strength counties, detected network communities, and high-betweenness counties. This provides insight into how connectedness and structural network positions vary across levels of urbanization.
+
+# 3. Data Preparation & Network Architecture
+
+Raw SCI and RUCC datasets were prepared using character-based FIPS identifiers to preserve leading zeros and support accurate county matching. Reciprocal SCI records were consolidated into unique undirected county-pair edges while retaining their associated SCI weights. Self-loops were removed, and RUCC attributes were matched to the corresponding network nodes.
+
+The resulting data were used to construct two network representations: the complete weighted graph (`g_full`) and the filtered Top-10 Union backbone (`g_top10`). The full graph retains all unique county-pair connections, while the backbone reduces network complexity by retaining connections that rank among the strongest for at least one endpoint county.
+
+```{r load-data, echo = TRUE}
+library(igraph)
+library(tidygraph)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(data.table)
+
+sci <- fread(
+  "data/us_counties.csv",
+  colClasses = list(
+    character = c(
+      "user_country",
+      "friend_country",
+      "user_region",
+      "friend_region"
+    ),
+    numeric = "scaled_sci"
+  )
+)
+
+nodes_df <- readRDS("data/processed/nodes_df.rds")
 ```
 
-## 1. Executive Summary & Research Questions
-Overview: Analysis of structural social ties across 3,204 U.S. county and county equivalents using Meta's Social Connectedness Index (SCI) paired with 2023 USDA Rural-Urban Continuum Codes (RUCC).
+# 4. Urban–Rural Connectedness Analysis
 
-Core Questions:
-1. How does social connectedness between U.S. counties vary across levels of urbanization?
-2. Do counties tend to have stronger connections with other counties in similar RUCC categories, or are strong connections frequently found across different categories?
-3. Which counties occupy important bridging positions in the network? Which counties connect otherwise distinct parts of the network, potentially linking different urban and rural areas?
+Connectedness across counties is strongly right-skewed, indicating that a relatively small number of counties account for substantially greater weighted connectedness than others.
 
-## 2. Data & Methodology
+On `g_top10`, backbone strength ranges from 263,910 to 442,915,637 (Q1 = 12,939,069, median = 27,748,796, mean = 43,769,477, Q3 = 56,345,282). The ten counties with the highest reported backbone strength are Harding (SD), Slope (ND), Bowman (ND), Carter (MT), Greeley (NE), Hyde (SD), Sheridan (KS), Clay (GA), Garfield (MT), and Hayes (NE). These counties are overwhelmingly rural, with nine classified as RUCC 9 and one classified as RUCC 8.
 
-Datasets: 
-  1. Meta SCI: 3,204 county nodes and 5,131,206 unique undirected county-pair edges (after removing 3,204 self-loops).
-  2. USDA 2023 RUCC: 3,204 matched county and county equivalents. The original RUCC dataset contained 3,235 records; 31 were not represented in the SCI network. These included 25 records across 10 states, three American Samoa records, and three Northern Mariana Islands records.
-  
-Analytical Pipeline:
-  1. Network Construction: Full weighted undirected graph (igraph / tidygraph) plus a top-10 union backbone (19,279 edges; 0.38% of edges retaining 57.91% of total SCI edge weight) for structural visualization.
-  2. Community Detection: Louvain modularity optimization using weighted county ties.
-  3. Bridge Identification: Shortest-path betweenness centrality using inverse SCI weights (1/scaled_sci).
-  4. Weighted Mixing: Calculate the share of total SCI edge weight connecting counties within the same RUCC category versus counties in different RUCC categories.
-  
-## 3. Data Preparation & Network Architecture
-(Saturday Deliverable: Load pre-processed .rds network objects and summary metrics from data/processed/.)
+```{r backbone-strength-rucc, eval=FALSE}
+E(g_top10)$inv_weight <- 1 / E(g_top10)$weight
+strength_top10 <- strength(g_top10, weights = E(g_top10)$weight)
 
-## 4. Urban–Rural Connectedness & Weighted Mixing Analysis
-(Sunday Deliverable: Group-level SCI distributions, metro-to-rural tie strength, and weighted mixing patterns across RUCC categories.)
+summary(strength_top10)
 
-## 5. Community Detection & Spatial Network Mapping
-(Monday–Tuesday Deliverables: Louvain community map, top-10 union backbone network visualization, and regional clustering patterns.)
+top10_ids <- names(
+  head(sort(strength_top10, decreasing = TRUE), 10)
+)
 
-## 6. Bridge Counties & Structural Centrality
-(Wednesday Deliverable: High-betweenness bridge counties, interactive visual exploration, and case studies.)
+nodes_df %>%
+  filter(FIPS %in% top10_ids) %>%
+  select(FIPS, State, County_Name, RUCC_2023)
+```
 
-## 7. Key Findings, Limitations & Future Work
-(Thursday Deliverable: Synthesis of insights, SCI measurement caveats, and takeaways.)
+Rather than a separate within- versus between-RUCC edge-weight mixing table, urban–rural patterns in this project are examined through RUCC classifications across high-strength counties, Louvain communities, and high-betweenness bridge counties—showing structural association with urbanization rather than causation or a strict urban–rural split.
+
+# 5. Community Detection & Spatial Network Mapping
+
+Louvain clustering on `g_full` (seed = 2026) identifies 14 communities with a modularity score of 0.7188749 (approximately 0.719). The analysis completed in 19.87 seconds. An alternate run (seed = 7) identifies 15 communities, with a modularity score of 0.7170873 and an NMI of 0.847. This indicates substantial agreement between the two community partitions, despite differences in the number of detected communities.
+
+```{r louvain-detection, echo=TRUE}
+set.seed(2026)
+comm_2026 <- cluster_louvain(g_full, weights = E(g_full)$weight)
+
+set.seed(7)
+comm_7 <- cluster_louvain(g_full, weights = E(g_full)$weight)
+
+modularity(comm_2026)
+modularity(comm_7)
+compare(comm_2026, comm_7, method = "nmi")
+
+comm_map <- tibble(
+  FIPS = as.character(V(g_full)$name),
+  community_2026 = as.integer(membership(comm_2026))
+)
+
+counties_comm <- nodes_df %>%
+  mutate(FIPS = as.character(FIPS)) %>%
+  left_join(comm_map, by = "FIPS")
+```
+
+Community sizes vary considerably, although no single community dominates the network. Community 8 is the largest, containing 554 counties (17.3%), followed by Community 3 with 367 counties (11.4%) and Community 4 with 339 counties (10.6%). Community 9 is the smallest, containing 91 counties (2.84%).
+
+Urban–rural composition also varies across communities. Community 8 is 56.7% metropolitan and spans 18 eastern states. In contrast, Communities 7 (15.5% metropolitan; 60.2% in RUCC 8–9), 14 (19.8% metropolitan; 60.9% in RUCC 8–9), and 6 (20.1% metropolitan; 55.0% in RUCC 8–9) have predominantly nonmetropolitan compositions. Community 9 is 83.5% metropolitan and is geographically centered on Puerto Rico, Florida, and the U.S. Virgin Islands.
+
+```{r community-rucc-summary, eval=FALSE}
+comm_sizes <- counties_comm %>%
+  count(community_2026, name = "n_counties") %>%
+  mutate(pct_counties = round(100 * n_counties / sum(n_counties), 2)) %>%
+  arrange(desc(n_counties))
+
+comm_rucc_summary <- counties_comm %>%
+  group_by(community_2026) %>%
+  summarise(
+    n_counties = n(),
+    pct_metro = round(100 * mean(RUCC_2023 <= 3), 1),
+    pct_rural_8_9 = round(100 * mean(RUCC_2023 >= 8), 1),
+    mean_rucc = round(mean(RUCC_2023), 2),
+    median_rucc = median(RUCC_2023),
+    .groups = "drop"
+  ) %>%
+  arrange(desc(n_counties))
+```
+
+Across the maps and backbone network visualizations, community structure aligns with broad geographic regions. The backbone network figures display all 3,204 nodes, whereas the geographic maps display 3,197 counties due to territory and polygon-handling limitations. Additionally, node positions in the force-directed (FR) backbone layout represent structural relationships rather than geographic distances.
+
+```{r section5-figures, echo=FALSE}
+knitr::include_graphics(c(
+  "outputs/figures/04_backbone_communities.png",
+  "outputs/figures/Community_Map.png"
+))
+```
+
+# 6. Bridge Counties & Structural Centrality
+
+Comparing full-network weighted strength (`g_full`) with inverse-SCI weighted betweenness on the Top-10 Union backbone (`g_top10`, distance = 1 / SCI weight) reveals two distinct structural roles. Across all 3,204 counties, the Spearman rank correlation between `strength_full` and `betweenness_backbone` is 0.451923. There is no overlap between the ten highest-strength counties and the ten highest-betweenness counties.
+
+```{r strength-vs-betweenness, echo=TRUE}
+E(g_top10)$inv_weight <- 1 / E(g_top10)$weight
+
+strength_full <- strength(g_full, weights = E(g_full)$weight)
+btw_top10     <- betweenness(g_top10, weights = E(g_top10)$inv_weight)
+
+metrics <- tibble(
+  FIPS                 = as.character(V(g_top10)$name),
+  strength_full        = as.numeric(strength_full[V(g_top10)$name]),
+  betweenness_backbone = as.numeric(btw_top10)
+) %>%
+  left_join(
+    counties_comm %>%
+      mutate(FIPS = as.character(FIPS)) %>%
+      select(FIPS, State, County_Name, RUCC_2023, community_2026),
+    by = "FIPS"
+  )
+
+top_strength <- metrics %>% arrange(desc(strength_full)) %>% slice_head(n = 10)
+top_betw     <- metrics %>% arrange(desc(betweenness_backbone)) %>% slice_head(n = 10)
+
+cor(metrics$strength_full, metrics$betweenness_backbone, method = "spearman")
+length(intersect(top_strength$FIPS, top_betw$FIPS))
+```
+
+The highest-strength counties are concentrated in the rural northern Great Plains, particularly across South Dakota, North Dakota, Montana, Nebraska, and Kansas, with RUCC classifications of 8–9. In contrast, the ten highest-betweenness counties are also predominantly nonmetropolitan, with eight classified as RUCC 9, one as RUCC 8, and one as RUCC 6. These counties are concentrated in Missouri (eight counties, all belonging to Community 11) and Nebraska (two counties, both belonging to Community 7).
+
+Importantly, high betweenness does not necessarily mean that a county directly connects different communities. Most counties in the Top-10 betweenness ranking have important shortest-path positions within their own communities rather than direct connections between communities. Only Holt County (MO), Richardson County (NE), and Pawnee County (NE) have direct cross-community connections within the identified Top-10 bridge set.
+
+```{r cross-community-check, echo=FALSE}
+comm_lookup    <- setNames(counties_comm$community_2026, as.character(counties_comm$FIPS))
+top10_btw_fips <- top_betw$FIPS
+
+bridge_comm_check <- lapply(top10_btw_fips, function(f) {
+  nbrs      <- names(neighbors(g_top10, f))
+  nbr_comms <- comm_lookup[nbrs]
+  own_comm  <- comm_lookup[f]
+
+  tibble(
+    FIPS                 = f,
+    own_comm             = own_comm,
+    backbone_deg         = length(nbrs),
+    n_distinct_nbr_comms = n_distinct(nbr_comms),
+    n_cross_comm_edges   = sum(nbr_comms != own_comm),
+    nbr_comm_list        = paste(sort(unique(nbr_comms)), collapse = ", ")
+  )
+}) %>%
+  bind_rows()
+```
+
+```{r section6-figures, echo=FALSE}
+knitr::include_graphics(c(
+  "outputs/figures/05_backbone_bridges.png",
+  "outputs/figures/Bridge_Counties_Map.png",
+  "outputs/figures/03_strength_counties_map.png"
+))
+```
+
+# 7. Key Findings, Limitations & Future Work
+
+The analysis reveals geographically coherent communities within the county-level SCI network, with substantial variation in their urban–rural composition. The community structure has a modularity score of approximately 0.719, while the alternate-seed comparison produces an NMI of 0.847, indicating substantial agreement between the detected partitions. The analysis also identifies distinct structural roles among highly connected counties. High-strength counties are concentrated in the rural northern Great Plains, whereas high-betweenness counties are concentrated in Missouri and Nebraska. The two Top-10 rankings have no overlap, demonstrating that overall weighted connectedness and shortest-path bridging capture different aspects of the network.
+
+Several limitations should be considered when interpreting these findings. Betweenness was calculated on the Top-10 Union backbone using inverse SCI weights rather than on the complete network, meaning that bridge results depend on the filtering method. Only three counties in the identified Top-10 bridge set have direct cross-community backbone connections. Additionally, force-directed network layouts represent structural relationships rather than geographic distance, and SCI measures structural social connectedness without establishing causation, behavioral influence, or the reasons behind observed county connections. Future work could examine the sensitivity of community and bridge results to alternative backbone thresholds, investigate changes in social connectedness over time, or incorporate demographic and economic variables to explore potential relationships with the observed network structure.
